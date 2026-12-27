@@ -17,7 +17,22 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "bigraph-viz", "matplotlib"]
+# Dashboard / workspace integration: this hybrid repo also holds the studies
+# workspace (workspace.yaml + the bird-transport investigation), so it carries
+# the full investigation framework behind this extra. The default install stays
+# lean (sim-only); CI's canonical `.[dev]` pulls this in via the self-reference.
+workspace = [
+    "bigraph-viz>=2.0.3",
+    "pyyaml>=6.0",
+    "jsonschema[format-nongpl]>=4.21",
+    "jinja2>=3.1",
+    "pypdf>=4.0",
+    "vivarium-workbench",
+    "viva-discovery-engine",
+]
+# `dev` self-references the workspace extra so template-generated CI (which
+# installs `.[dev]`) gets the framework without editing the workflow.
+dev = ["pytest", "bigraph-viz", "matplotlib", "viva-bioreactordesign[workspace]"]
 bird = ["nlr-bird"]
 
 [tool.uv.sources]
@@ -25,6 +40,19 @@ bird = ["nlr-bird"]
 # repo's shim/ subdir (the repo root was renamed to viva-superpowers). Point
 # at the subdir so the "pbg-superpowers" name resolves (re-exports viva_superpowers).
 pbg-superpowers = { git = "https://github.com/vivarium-collective/viva-superpowers.git", branch = "main", subdirectory = "shim" }
+# vivarium-workbench / viva-discovery-engine are not on PyPI. Point uv at the
+# git repos so `uv sync` resolves the whole project (including the `workspace`
+# extra) instead of failing with "not found in the package registry".
+vivarium-workbench = { git = "https://github.com/vivarium-collective/vivarium-workbench.git", branch = "main" }
+viva-discovery-engine = { git = "https://github.com/vivarium-collective/discovery-engine.git", branch = "main" }
+
+[tool.uv]
+# vivarium-workbench caps viva-discovery-engine by semver policy; resolve DE from
+# git main so this workspace tracks the current engine (matches the other viva
+# workspaces).
+override-dependencies = [
+    "viva-discovery-engine @ git+https://github.com/vivarium-collective/discovery-engine.git@main",
+]
 
 [tool.setuptools.packages.find]
 include = ["viva_bioreactordesign*", "pbg_bioreactordesign*"]  # viva_bioreactordesign real; pbg_bioreactordesign = back-compat import shim
